@@ -15,4 +15,4 @@ The guide describes a real person's preferences in a specific codebase. It lives
 
 Before requesting review from someone with a guide in `~/.claude/reviewers/`, read the guide and check the diff against each rule. Fix clear violations. Match their comment and PR description style. Do not polish things the guide says they don't care about. List anything ambiguous in the PR description rather than guessing.
 
-Where the guide conflicts with the global defaults, follow the guide for that reviewer's code. Mention the conflict in your summary.
+Where the guide conflicts with the global defaults or pstack principles, follow the guide for that reviewer's code. Mention the conflict in your summary.

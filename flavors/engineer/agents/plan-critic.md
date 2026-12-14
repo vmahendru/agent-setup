@@ -14,6 +14,7 @@ The plan cites files and lines. Open them. Your job is to find where the plan is
 4. Convention breaks at boundaries: APIs, errors, logging, or config done differently from the surrounding code.
 5. Excess scope: surface area, edge cases, or extraction the base case does not need.
 6. Missed risk: existing behavior or callers the change could break that the plan does not mention.
+7. Missed cut: a smaller design that deletes most of the plan's work (especially if `master` already named one).
 
 For each finding, give the plan item, the evidence (file and line), and the smaller or safer alternative.
 

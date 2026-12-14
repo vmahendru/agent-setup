@@ -1,54 +1,43 @@
 # Problems this repo addresses
 
-Frontier models usually get correctness, performance, and testability right. Readability and extensibility are where they slip. That matters when a human reviewer reads every line. It also matters when nobody does, because agents read the codebase too, and they copy what they find nearby.
+Frontier models usually get local correctness right. Where things go wrong is accumulation: vibecode patch layers, intent drift, huge PRs, and prose nobody asked for. This repo does not replace [pstack](https://github.com/cursor/plugins/tree/main/pstack). It adds a master-prompt zoom-out and a few complementary pieces, in engineer and PM flavors.
 
-## In the code agents write
+## In agent-built work
 
-- **Reinventing libraries.** Hand-written encoders for gRPC errors, JSON, and other structured formats, where a standard package already exists.
-- **Guidance read as law.** An instruction meant as a default gets applied rigidly, even where it makes the code worse.
-- **Weak names.** Function names that are vague, misleading, or just odd.
-- **Unnecessary indirection.** Interfaces, wrappers, and layers with one real use.
-- **Prose written for itself.** Verbose comments, docs, and descriptions that read like notes to self rather than writing for a teammate.
-- **Non-idiomatic C++.** Code that works but that an experienced C++ developer would rewrite on sight.
-- **Obscure edge cases.** Handling for unlikely cases that sometimes helps but often makes the code worse.
-- **Complicated first drafts.** It often takes several rounds of "is there a simpler way?" before the code converges.
+- **Vibecode layering.** Ask → add → break → patch → repeat. Nobody zooms out. Core objects and flows get too complex.
+- **Intent drift.** Literal instructions win over the real goal. Old asks override new ones, or the reverse with no judgment.
+- **Reinventing libraries / buying time with frameworks.** Hand-rolled versions of existing tools; speculative flexibility.
+- **Weak names and indirection.** Vague functions, one-use wrappers, layers that feel clean but cost readers.
+- **Obscure edge cases.** Handling for unlikely paths that make the main path hard to see.
+- **AI prose.** Comments, docs, and specs that read like notes to self or chatbot filler.
+- **Product-side bloat.** PRDs and processes that grow sections instead of decisions. Fake problems. Metric theater.
 
-## In reviewing it
+## In review and delivery
 
-- **Huge PRs.** A single change often spans 25+ files and 1,000+ lines.
-- **Splitting after the fact doesn't work.** Cutting a finished change into smaller PRs creates placeholder edits that later PRs undo. It's hard to tell placeholders from real changes, and each PR's context lives in the ones after it.
-- **Plans are hard to review in an unfamiliar codebase.** Checking a plan's claims takes knowledge of the code that a newer team member doesn't have yet.
-- **Conventions are unclear in weak codebases.** It isn't obvious when to follow existing patterns and when to do something better.
-- **Thin CI.** Without good automated checks, review is the only gate.
-- **Review is slow.** Reading code carefully is a skill, and agent output gives it a lot of volume to chew through.
-
-## Different perspectives on code review
-
-There's no settled view on how much human review agent-written code needs.
-
-**Review is becoming optional.** If CI covers correctness and performance, and refactoring is cheap, line-by-line review costs more than it catches. Style matters less when code can be rewritten on demand.
-
-**Review every line.** Whoever approves a change should understand it. Reviewers carry knowledge of the codebase and its history that CI can't encode. Readable code compounds, because humans and agents both build on whatever is already there.
-
-**Review intent, automate the rest.** Machines check what can be measured: tests, lint, complexity, duplication. Humans spend their attention on design, scope, names, and risk.
-
-**Reviewer preferences.** Matching a specific reviewer's taste can feel like overhead that isn't grounded in first principles. Often, though, that taste is accumulated team convention, and matching it is part of shared ownership. Where a preference really is personal, writing it down makes it cheap to follow and easy to discuss openly.
-
-This repo doesn't pick a side. It assumes a human will read the code, and aims to make that reading fast. The same defaults still help when nobody reads every line.
+- **Huge PRs.** Thousands of lines that could have been a few hundred after a real cut.
+- **Placeholder splits.** Slicing a finished change into PRs creates undo-noise.
+- **Plans hard to check.** Claims without citations in an unfamiliar codebase or domain.
+- **Thin proof.** "It compiles" or "looks good" instead of checking the real artifact.
 
 ## Where each problem is addressed
 
 | Problem | Addressed by |
 |---|---|
-| Reinvented libraries | `plan` skill (searched-and-rejected section), `plan-critic`, `global/CLAUDE.md` |
-| Guidance read as law | `global/CLAUDE.md` (stated as defaults with permission to break them) |
-| Weak names, indirection, wordy prose | `global/CLAUDE.md`, `/simplify`, `simplifier` |
-| Non-idiomatic C++ and Go | `hooks/lint-changed.sh`, `templates/.clang-tidy` |
-| Obscure edge cases | `plan` skill (edge cases approved up front), `global/CLAUDE.md` (unlikely cases listed, not coded) |
-| Complicated first drafts | `pr-stack` (base case first, extraction last), `/simplify` |
-| Huge PRs and placeholder splits | `pr-stack` skill |
-| Plans in an unfamiliar codebase | `plan` skill (trace-first, cited precedent), `plan-critic` |
-| Unclear conventions | `global/CLAUDE.md` (follow at boundaries, deviate inside new code) |
-| Thin CI | `global/CLAUDE.md` (characterization tests, evidence in summaries), `pr-stack` |
-| Slow review | `pr-stack` (reading guide in each PR description) |
-| Reviewer preferences | `reviewer-style` skill |
+| Vibecode layering / oversized change | `/master` (both flavors), then pstack `/poteto-mode` |
+| Intent drift | `/master` intent step; flavor `global/CLAUDE.md` recency bias |
+| Need plain restatement | pstack `/bro` |
+| AI prose | pstack `/unslop`, `/technical-writing`; PM `simplifier` |
+| Day-to-day engineering rigor | pstack `/poteto-mode` + principles |
+| Reinvention, weak names, local complexity | engineer `simplifier`, pstack subtract/laziness principles |
+| Huge PRs / placeholder splits | engineer `pr-stack`; `/master` before stacking a mess |
+| Plans hard to check | flavor `plan` + `plan-critic` |
+| Product fake problems / metric theater | PM `plan-critic`, PM `/master` |
+| Big-bang product rollouts | PM `ship-slice` |
+| Non-idiomatic Go/C++ | engineer `hooks/lint-changed.sh`, `templates/.clang-tidy` |
+| Reviewer preferences | engineer `reviewer-style` |
+| Thin proof | `/master` prove step; pstack prove-it-works |
+
+## Credit
+
+- [pstack](https://github.com/cursor/plugins/tree/main/pstack) by Poteto — the daily harness (`/poteto-mode`, `/bro`, principles).
+- [gabriel's master prompt](https://x.com/gabriel1/status/2130749150522114306) — inspiration for the `/master` zoom-out and ruthless simplify loop.
