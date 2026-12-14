@@ -1,68 +1,65 @@
 # agent-setup
 
-**pstack + master prompt.** Day-to-day rigor from [pstack](https://github.com/cursor/plugins/tree/main/pstack) (especially `/poteto-mode` and `/bro`). Ruthless zoom-out and cut from a distilled [master prompt](https://x.com/gabriel1/status/2130749150522114306) when vibecode or a huge PR needs simplification.
+pstack + a distilled [master prompt](https://x.com/gabriel1/status/2130749150522114306). Day to day you use [pstack](https://github.com/cursor/plugins/tree/main/pstack) (`/poteto-mode`, `/bro`). When a project or PR is bloated, `/master` zooms out and plans a hard cut before you add more.
 
-Two flavors ship in this repo:
-
-| Flavor | For | Adds on top of pstack |
-|---|---|---|
-| `engineer` (default) | Code and reviewable PRs | `/master`, `pr-stack`, plan/critic, simplifier, lint hook, reviewer-style |
-| `pm` | Specs, PRDs, roadmaps, process | `/master`, product `plan`, `ship-slice`, plan-critic, simplifier |
+Two flavors: `engineer` (default) and `pm`.
 
 ## Install
 
+Needs [Claude Code](https://docs.anthropic.com/en/docs/claude-code) and `jq`.
+
+**1. Clone and run setup**
+
 ```sh
 git clone https://github.com/vmahendru/agent-setup ~/src/agent-setup
-~/src/agent-setup/setup.sh            # engineer
-~/src/agent-setup/setup.sh pm         # product managers
+cd ~/src/agent-setup
+./setup.sh          # engineer
+# ./setup.sh pm     # product managers instead
 ```
 
-Requires `jq`. Then install pstack (this repo does not vendor it):
+Safe to re-run. Symlinks skills/agents into `~/.claude` (or `$CLAUDE_CONFIG_DIR`) and imports that flavor’s global instructions. Engineer also adds a Go/C++ lint hook if you want it later; tools it uses (`golangci-lint`, `clang-tidy`, `gh`) are optional and skipped when missing.
+
+**2. Install pstack** (not bundled here)
+
+In Claude Code:
 
 ```text
-# Cursor
-/add-plugin pstack
-
-# Claude Code
 /plugin marketplace add cursor/plugins
 /plugin install pstack@cursor-plugins
 ```
 
-Run `/setup-pstack` once to pick models. Engineer flavor also uses `golangci-lint`, `clang-tidy`, and `gh` when present; missing tools are skipped.
+In Cursor: `/add-plugin pstack`
 
-The script symlinks the chosen flavor into `~/.claude` (or `$CLAUDE_CONFIG_DIR`):
+**3. Configure pstack models once**
 
-- `flavors/<flavor>/agents/*` → `~/.claude/agents/`
-- `flavors/<flavor>/skills/*` → `~/.claude/skills/`
-- one `@import` of that flavor's `global/CLAUDE.md` appended to `~/.claude/CLAUDE.md`
-- engineer only: `PostToolUse` lint hook in `~/.claude/settings.json` (backup at `settings.json.bak`)
+```text
+/setup-pstack
+```
 
-Safe to re-run. `./setup.sh --uninstall` or `./setup.sh --uninstall pm` removes exactly what that flavor added.
+**4. Restart Claude Code** so agents, skills, and the import load.
 
-## Workflow
+### Uninstall
 
-### Engineer
+```sh
+./setup.sh --uninstall       # engineer
+./setup.sh --uninstall pm    # pm
+```
 
-1. **Build:** `/poteto-mode` for non-trivial work.
-2. **Plain English:** `/bro` when a reply got dense.
-3. **Simplify hard:** `/master` when the area or PR is bloated (intent → options → cut plan with before/after numbers → prove). Then implement the approved cut with `/poteto-mode` and `pr-stack` if it still needs multiple PRs.
-4. **Lint on edit.** The hook feeds Go/C++ findings back to the agent.
-5. **Small diff polish:** `simplifier` agent. **Reviewer taste:** `/reviewer-style`.
+Removes only what that flavor added. Uninstall the pstack plugin separately if you want it gone too.
 
-### Product manager
+## How to use it
 
-1. **Write for humans:** `/bro`, `/unslop`, `/technical-writing`.
-2. **Simplify hard:** `/master` on a messy PRD, roadmap, or process.
-3. **Plan when needed:** product `plan` + `plan-critic`.
-4. **Ship:** `ship-slice` — one user, one flow, one metric, then expand.
+1. **Normal work:** `/poteto-mode`
+2. **Dense reply:** `/bro`
+3. **Messy / huge / vibecoded:** `/master` first → approve the cut (or say go ahead) → implement with `/poteto-mode`
 
-## Customize
+That’s the flow change. Everything else in this repo is optional support around that.
 
-- **Per project:** put repo-specific rules in that repo's `CLAUDE.md` or `AGENTS.md`.
-- **C++ (engineer):** copy `flavors/engineer/templates/.clang-tidy` to the project root. Needs `compile_commands.json`.
-- **Reviewer guides (engineer):** live in `~/.claude/reviewers/`, outside this repo.
-- **Pruning:** a rule that keeps getting broken for good reasons should be reworded or deleted.
+| Flavor | Extra when you need it |
+|---|---|
+| `engineer` | `pr-stack`, `plan` / `plan-critic`, `simplifier`, `/reviewer-style`, lint hook |
+| `pm` | `ship-slice`, product `plan` / `plan-critic`, `simplifier`; use `/unslop` and `/technical-writing` from pstack for stakeholder writing |
 
-## Other harnesses
+Switch flavors anytime with `./setup.sh` or `./setup.sh pm` (clears the other flavor’s links).
 
-Skills follow the Agent Skills format. Flavor `global/CLAUDE.md` works as an `AGENTS.md`. Agents and the lint hook use Claude Code's formats and would need porting. pstack has its own Cursor and Claude Code installs.
+More on the problems this targets: [`docs/problems.md`](docs/problems.md).
