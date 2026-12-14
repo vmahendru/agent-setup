@@ -1,50 +1,68 @@
 # agent-setup
 
-Claude Code defaults for agent-written code that a human reviewer will actually read.
+**pstack + master prompt.** Day-to-day rigor from [pstack](https://github.com/cursor/plugins/tree/main/pstack) (especially `/poteto-mode` and `/bro`). Ruthless zoom-out and cut from a distilled [master prompt](https://x.com/gabriel1/status/2130749150522114306) when vibecode or a huge PR needs simplification.
 
-Frontier models usually get correctness right. Where they slip is taste: hand-rolled versions of library code, needless indirection, vague names, defensive handling for unreachable cases, comments written as notes to self, and 1,000-line PRs nobody can review. This repo pushes back on those at four points in the loop. [`docs/problems.md`](docs/problems.md) lists the problems in detail, along with different perspectives on how much human review agent code needs.
+Two flavors ship in this repo:
 
-| Stage | What runs | What it catches |
+| Flavor | For | Adds on top of pstack |
 |---|---|---|
-| Plan | `plan` skill, then `plan-critic` agent | Reinvention, missing precedent, excess scope, before any code exists |
-| Build | `pr-stack` skill, global `CLAUDE.md` | Placeholder-ridden PR stacks, edge-case bloat, early abstraction |
-| Edit | `lint-changed.sh` hook | Non-idiomatic Go and C++, via golangci-lint and clang-tidy |
-| Review | `simplifier` agent, `reviewer-style` skill | Leftover complexity, weak names, wordy prose, one reviewer's known preferences |
+| `engineer` (default) | Code and reviewable PRs | `/master`, `pr-stack`, plan/critic, simplifier, lint hook, reviewer-style |
+| `pm` | Specs, PRDs, roadmaps, process | `/master`, product `plan`, `ship-slice`, plan-critic, simplifier |
 
 ## Install
 
 ```sh
 git clone https://github.com/vmahendru/agent-setup ~/src/agent-setup
-~/src/agent-setup/setup.sh
+~/src/agent-setup/setup.sh            # engineer
+~/src/agent-setup/setup.sh pm         # product managers
 ```
 
-Requires `jq`. The hook uses `golangci-lint` and `clang-tidy` if they are installed, and `reviewer-style` uses `gh`. Anything missing is skipped.
+Requires `jq`. Then install pstack (this repo does not vendor it):
 
-The script symlinks into `~/.claude` (or `$CLAUDE_CONFIG_DIR`), so `git pull` updates everything:
+```text
+# Cursor
+/add-plugin pstack
 
-- `agents/*` → `~/.claude/agents/`
-- `skills/*` → `~/.claude/skills/`
-- one `@import` line for `global/CLAUDE.md` appended to `~/.claude/CLAUDE.md`, leaving your existing content alone
-- one `PostToolUse` hook added to `~/.claude/settings.json`, with a backup at `settings.json.bak`
+# Claude Code
+/plugin marketplace add cursor/plugins
+/plugin install pstack@cursor-plugins
+```
 
-It is safe to re-run. `./setup.sh --uninstall` removes exactly what it added.
+Run `/setup-pstack` once to pick models. Engineer flavor also uses `golangci-lint`, `clang-tidy`, and `gh` when present; missing tools are skipped.
+
+The script symlinks the chosen flavor into `~/.claude` (or `$CLAUDE_CONFIG_DIR`):
+
+- `flavors/<flavor>/agents/*` → `~/.claude/agents/`
+- `flavors/<flavor>/skills/*` → `~/.claude/skills/`
+- one `@import` of that flavor's `global/CLAUDE.md` appended to `~/.claude/CLAUDE.md`
+- engineer only: `PostToolUse` lint hook in `~/.claude/settings.json` (backup at `settings.json.bak`)
+
+Safe to re-run. `./setup.sh --uninstall` or `./setup.sh --uninstall pm` removes exactly what that flavor added.
 
 ## Workflow
 
-1. **Plan.** Ask for a plan with the `plan` skill. It traces current behavior with file and line citations, then describes the change as edits to that trace. Every new abstraction needs a precedent in the repo. The `plan-critic` agent checks the plan against the real code. You can review it without knowing the codebase well, because every claim links to code you can open.
-2. **Approve scope.** Cut edge cases and abstractions here. It's the cheapest place to do it.
-3. **Build as a stack.** Base case, then edge cases, then extraction. Each PR compiles and stands on its own, with a reading guide in the description.
-4. **Lint on every edit.** The hook feeds findings back to the agent, which fixes them before you see the diff.
-5. **Simplify.** Run the `simplifier` agent on the diff. It is read-only and allowed to find nothing.
-6. **Match the reviewer.** If you have a guide in `~/.claude/reviewers/`, check the diff against it.
+### Engineer
+
+1. **Build:** `/poteto-mode` for non-trivial work.
+2. **Plain English:** `/bro` when a reply got dense.
+3. **Simplify hard:** `/master` when the area or PR is bloated (intent → options → cut plan with before/after numbers → prove). Then implement the approved cut with `/poteto-mode` and `pr-stack` if it still needs multiple PRs.
+4. **Lint on edit.** The hook feeds Go/C++ findings back to the agent.
+5. **Small diff polish:** `simplifier` agent. **Reviewer taste:** `/reviewer-style`.
+
+### Product manager
+
+1. **Write for humans:** `/bro`, `/unslop`, `/technical-writing`.
+2. **Simplify hard:** `/master` on a messy PRD, roadmap, or process.
+3. **Plan when needed:** product `plan` + `plan-critic`.
+4. **Ship:** `ship-slice` — one user, one flow, one metric, then expand.
 
 ## Customize
 
-- **Per project:** put repo-specific rules in that repo's `CLAUDE.md`. They load alongside these.
-- **C++:** copy `templates/.clang-tidy` to the project root. clang-tidy needs a `compile_commands.json`, either at the root or in `build/`. Generate one with `cmake -DCMAKE_EXPORT_COMPILE_COMMANDS=ON` or Bear.
-- **Reviewer guides:** run `/reviewer-style` with a GitHub username. Without the setup installed, paste [`skills/reviewer-style/prompt.md`](skills/reviewer-style/prompt.md) into Claude Code from inside the repo instead. Guides describe real people in real codebases, so they live in `~/.claude/reviewers/`, outside this repo, and should stay there.
-- **Pruning:** a rule that keeps getting broken for good reasons should be reworded or deleted. Long instruction files get ignored.
+- **Per project:** put repo-specific rules in that repo's `CLAUDE.md` or `AGENTS.md`.
+- **C++ (engineer):** copy `flavors/engineer/templates/.clang-tidy` to the project root. Needs `compile_commands.json`.
+- **Reviewer guides (engineer):** live in `~/.claude/reviewers/`, outside this repo.
+- **Pruning:** a rule that keeps getting broken for good reasons should be reworded or deleted.
 
 ## Other harnesses
 
-The skills follow the Agent Skills format, so harnesses that support it can load them directly. `global/CLAUDE.md` works as an `AGENTS.md`. The agents and hook use Claude Code's formats and would need porting.
+Skills follow the Agent Skills format. Flavor `global/CLAUDE.md` works as an `AGENTS.md`. Agents and the lint hook use Claude Code's formats and would need porting. pstack has its own Cursor and Claude Code installs.
